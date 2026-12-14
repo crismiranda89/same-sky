@@ -1,0 +1,555 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes">
+<meta name="theme-color" content="#000"><title>Same Sky</title>
+<style>
+:root{--glass:rgba(8,10,16,.78);--gold:#e8be5c;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.35 -apple-system,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none}
+#cv{max-width:100%;max-height:100%;aspect-ratio:9/16;height:100%;object-fit:contain;display:block}
+#time{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:9px 20px;font-weight:700;font-size:17px;white-space:nowrap;transition:opacity .25s;pointer-events:none}
+#cap{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);max-width:86%;text-align:center;background:var(--glass);border-radius:16px;padding:9px 16px;font-size:16px;transition:opacity .25s;pointer-events:none}
+.hide{opacity:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 8px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:5px;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+button{appearance:none;border:1px solid var(--line);background:var(--glass);color:#fff;border-radius:12px;min-width:44px;min-height:44px;padding:0 12px;font:600 14px inherit}
+#bar button{min-width:40px;padding:0 9px}
+button.on{border-color:var(--gold);color:var(--gold)}
+input[type=range]{flex:1;accent-color:var(--gold);height:44px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#hud{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 70px);background:rgba(0,0,0,.7);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre;pointer-events:none;z-index:3}
+#choice{opacity:0;pointer-events:none;transition:opacity .3s;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:rgba(0,0,0,.35);z-index:4}
+#albums[hidden],#gal[hidden],#world[hidden]{display:none}
+#choice h2{margin:0;font-size:30px;font-weight:800;text-shadow:0 2px 18px rgba(0,0,0,.8);text-align:center;padding:0 20px}
+#choice .row{display:flex;gap:16px}
+.dc{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:16px 10px;border-radius:22px;background:var(--glass);border:1px solid var(--line);color:#fff}
+.dc img{width:84px;height:84px;object-fit:contain}.dc b{font-size:20px}.dc span{font-size:13px;color:#c9cdd8;text-align:center;font-weight:500}
+#world{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#f6dc93,#e8be5c);color:#111;font:700 19px inherit;padding:16px 26px;border-radius:999px;border:0;box-shadow:0 0 40px rgba(232,190,92,.5);z-index:4}
+#panel{position:fixed;inset:auto 0 0 0;max-height:72%;overflow:auto;background:#0b0e16;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px 30px;transform:translateY(105%);transition:transform .25s;z-index:9}
+#panel.on{transform:none}
+.seg{border-bottom:1px solid var(--line);padding:10px 0}.seg .r{display:flex;gap:8px;align-items:center;color:#9aa1b4;font-size:12px}
+.seg input{width:100%;min-height:40px;margin-top:6px;border-radius:10px;border:1px solid var(--line);background:#141a26;color:#fff;padding:6px 10px;font:15px inherit}
+.seg input.changed{border-color:var(--gold)}.seg h4{margin:14px 0 2px;color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#albums{position:fixed;inset:0;overflow:auto;z-index:7;background:radial-gradient(900px 600px at 50% -10%,#14244a,transparent 60%),#04060e;padding:calc(env(safe-area-inset-top) + 16px) 14px 40px}
+.al-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}.al-head b{font-size:26px}.al-head span{color:var(--gold);font-weight:700}.al-head button{margin-left:auto}
+.al-modes{display:flex;gap:8px;overflow-x:auto;margin:6px 0 14px}
+.al-cc{margin:18px 0 8px;color:#9aa1b4;font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:13px}
+.al-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.al-card{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:#111;border:1px solid var(--line);padding:0}
+.al-card img{width:100%;height:100%;object-fit:cover;display:block}
+.al-card span{position:absolute;left:8px;right:8px;bottom:8px;background:var(--glass);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-card i{position:absolute;right:8px;top:8px;background:var(--gold);color:#111;font:700 11px inherit;font-style:normal;border-radius:999px;padding:2px 8px}
+.al-globe{display:block;text-align:center;margin:26px auto 0;color:var(--gold);font-weight:700;text-decoration:none;padding:14px;border:1px solid var(--line);border-radius:14px}
+#gal{position:fixed;inset:0;background:#000;z-index:8}
+#galImgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s}#galImgs img.on{opacity:1}
+#galLbl{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:8px 18px;font-weight:700;white-space:nowrap}
+#galDots{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;justify-content:center;gap:8px}
+#galDots b{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}#galDots b.on{background:var(--gold)}
+#galClose{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 10px)}
+.dc{position:relative}.dc img.fr{border-radius:50%;object-fit:cover;width:84px;height:84px;border:2px solid rgba(232,190,92,.7)}
+.dc svg.ic{width:84px;height:84px;padding:18px;border-radius:50%;border:2px solid rgba(232,190,92,.7);color:var(--gold);stroke-width:1.4}.dc.off svg.ic{border-style:dashed;color:#fff}
+.dc.off{opacity:.45;filter:grayscale(1)}.dc i{position:absolute;top:8px;right:8px;font:700 10px inherit;font-style:normal;background:#333;color:#ddd;border-radius:999px;padding:2px 7px}
+@keyframes shk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.dc.shake{animation:shk .35s}
+#choice h2{font-size:26px;max-width:340px}
+#cv{transition:filter 1.2s}#cv.dark{filter:brightness(.28) saturate(.5) hue-rotate(10deg)}
+#ph{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 22px);background:#5a3b00;color:#ffd98a;border:1px dashed #e8be5c;border-radius:999px;padding:4px 10px;font:700 12px inherit;z-index:3}
+#ph[hidden]{display:none}
+#globe{position:fixed;inset:0;background:#000;z-index:5;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .9s ease}#globe.in{opacity:1;pointer-events:auto}#globe.prep{opacity:0;pointer-events:none}#globe[hidden]{display:none}
+#globe canvas.gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.g-head{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 10px;background:linear-gradient(rgba(0,0,0,.7),transparent);z-index:2}
+.g-head>div{flex:1;display:flex;flex-direction:column}.g-head b{font-size:24px}.g-head span{color:var(--gold);font-weight:700;font-size:13px}
+.g-head em{font-style:normal;font-size:11px;color:#ffd98a;border:1px dashed #e8be5c;border-radius:999px;padding:1px 8px;align-self:flex-start;margin-top:4px}
+.g-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);background:var(--glass);border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap;pointer-events:none;transition:opacity .4s;z-index:2}
+.gpill{position:absolute;left:0;top:0;display:flex;gap:6px;align-items:center;background:rgba(20,14,0,.72);border:1px solid #e8be5c;color:#ffe3a0;border-radius:999px;padding:5px 11px;min-height:34px;font:700 13px inherit;transition:opacity .25s;z-index:1}
+.gpill span{background:#e8be5c;color:#111;border-radius:999px;padding:0 7px;font-size:12px}
+#gSheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow:auto;background:#0b0e16;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);transition:transform .3s;z-index:3}
+#gSheet.on{transform:none}.gs-head{display:flex;align-items:center;margin-bottom:6px}.gs-head b{flex:1;font-size:22px}
+#choice.on{opacity:1;pointer-events:auto}.dc{transition:transform .12s}.dc:active{transform:scale(.95)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s;display:flex;align-items:center;justify-content:center;z-index:12}#fade.on{opacity:1;pointer-events:auto}#fade b{color:var(--gold);font-size:26px;letter-spacing:.5px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--glass);padding:10px 16px;border-radius:12px;display:none;z-index:10}
+#load{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .6s}
+#load.done{opacity:0;pointer-events:none}#load b{font-size:15px;color:#9aa1b4;font-weight:500;letter-spacing:.3px}
+#load .lb{width:180px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#load .lb i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
+</style>
+<link rel="stylesheet" href="story.css?v=3">
+</head><body>
+<div id="load"><div class="lb"><i id="loadBar"></i></div><b id="loadTxt">Loading the universe</b></div>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="time" class="hide"></div><div id="cap" class="hide"></div>
+<div id="hud" hidden></div>
+<div id="ph" hidden data-t="placeholder"></div>
+<div id="choice"><h2 id="whatIf"></h2><div class="row" id="choiceRow"></div></div>
+<div id="fade"><b id="fadeTxt"></b></div>
+<button id="world" hidden></button>
+<div id="bar">
+  <button id="play" aria-label="Play"></button>
+  <input id="seek" type="range" min="0" max="0" value="0" step="1">
+  <button id="lang">EN</button>
+  <button id="perf" aria-label="Performance">fps</button>
+  <button id="hapt" aria-label="Haptics"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/></svg></button>
+  <button id="caps" aria-label="Captions"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M13 12h4M7 15h7"/></svg></button>
+</div>
+<div id="panel">
+  <b>Captions and time</b> <span style="color:#9aa1b4;font-size:12px">tap a range to jump, edit to try new words (kept on this phone)</span>
+  <div class="row"><button id="exp">Copy edits (JSON)</button><button id="rst">Reset edits</button><button id="close">Close</button></div>
+  <div id="segs"></div>
+</div>
+<section id="albums" hidden>
+  <div class="al-head"><b data-t="albumsT"></b><span id="alCount"></span><button id="alBack" aria-label="Back to the story"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  <div id="alModes" class="al-modes"></div><div id="alList"></div>
+  <a id="alGlobe" class="al-globe" href="#" hidden data-t="globe"></a>
+</section>
+<section id="globe" hidden>
+  <div class="g-head"><div><span id="gCount"></span><em id="gSample" hidden data-t="sample"></em></div>
+    <button id="gHome" aria-label="Whole map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button>
+    <button id="gAlbums" aria-label="Albums"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+    <button id="gBack" aria-label="Back to the story"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+  <div class="g-hint" id="gHint" data-t="tapGold"></div>
+  <div id="gSheet"><div class="gs-head"><b id="gsTitle"></b><button id="gsClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="gsModes" class="al-modes"></div><div id="gsList" class="al-grid"></div></div>
+</section>
+<section id="gal" hidden><div id="galImgs"></div><div id="galLbl"></div><div id="galDots"></div>
+  <button id="galClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
+<div id="toast" role="status"></div>
+<script src="story.js?v=3.1"></script>
+<script>
+'use strict';
+// Space Mobile v0.5: Big Bang -> "What if the asteroid..." Hits / Misses -> 20,000 years ago -> "What if the Ice Age..."
+// Ends / Never ends -> today -> the game's gold globe (family places; tap a country for its pictures).
+// Haptics: a tick while scrubbing, a stronger one at each new time, and a brake before every choice.
+// Inside Jarvis (/atlas/games/atlas/mobile/) the albums and globe are same-origin; in the Lab they are read from live Jarvis
+// over Tailscale (#1230), with drawn sample pictures when it does not answer.
+const $ = id => document.getElementById(id);
+const IN_JARVIS = location.pathname.includes('/atlas/games/atlas/');
+const VID = 'VideoDecoder' in window, FR = 'frames';
+const KEY = 'same-sky.v1.';
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} } };
+const WORDS = { whatIf: { en: 'What if the asteroid...', pt: 'E se o asteroide...' }, hits: { en: 'Hits', pt: 'Acerta' },
+  hitsSub: { en: "The dinosaurs' last day", pt: 'O último dia dos dinossauros' }, misses: { en: 'Misses', pt: 'Falha' },
+  missesSub: { en: 'The raptors live on', pt: 'Os raptores continuam' },
+  iceIf: { en: 'What if the Ice Age...', pt: 'E se a Idade do Gelo...' }, ends: { en: 'Ends', pt: 'Acaba' },
+  endsSub: { en: "Today's Earth", pt: 'A Terra de hoje' }, never: { en: 'Never ends', pt: 'Nunca acaba' },
+  neverSub: { en: 'The Neanderthals live on', pt: 'Os Neandertais continuam' }, toGlobe: { en: 'Our world in gold', pt: 'O nosso mundo a ouro' },
+  ourWorld: { en: 'Our world', pt: 'O nosso mundo' }, albumsT: { en: 'Albums', pt: 'Álbuns' },
+  globe: { en: 'Explore it on the globe', pt: 'Explorar no globo' }, real: { en: 'Real life', pt: 'Vida real' },
+  raptor: { en: 'Raptors', pt: 'Raptores' }, neanderthal: { en: 'Neanderthals', pt: 'Neandertais' },
+  nofire: { en: 'No fire', pt: 'Sem fogo' }, noelec: { en: 'No electricity', pt: 'Sem eletricidade' },
+  countries: { en: 'countries', pt: 'países' }, places: { en: 'places', pt: 'sítios' } };
+Object.assign(WORDS, {
+  sunIf: { en: 'What if Earth formed closer to the Sun?', pt: 'E se a Terra se formasse mais perto do Sol?' },
+  sunOk: { en: 'Just right', pt: 'Na medida certa' }, sunOkSub: { en: 'Water and life', pt: 'Água e vida' },
+  sunNo: { en: 'Too close', pt: 'Demasiado perto' }, sunNoSub: { en: 'Hot like Venus', pt: 'Quente como Vénus' },
+  fireIf: { en: 'What if we never learned to make fire?', pt: 'E se nunca aprendêssemos a fazer fogo?' },
+  fireOk: { en: 'We learn', pt: 'Aprendemos' }, fireOkSub: { en: 'Cooking, warmth, light', pt: 'Cozinhar, calor, luz' },
+  fireNo: { en: 'Never', pt: 'Nunca' }, fireNoSub: { en: 'Raw food, cold nights', pt: 'Comida crua, noites frias' },
+  neaIf: { en: 'What if the Neanderthals...', pt: 'E se os Neandertais...' },
+  neaOk: { en: 'Die out', pt: 'Desaparecem' }, neaOkSub: { en: 'Only we remain', pt: 'Ficamos só nós' },
+  neaNo: { en: 'Survive', pt: 'Sobrevivem' }, neaNoSub: { en: 'Two kinds of people', pt: 'Duas espécies de humanos' },
+  elecIf: { en: 'What if we never discovered electricity?', pt: 'E se nunca descobríssemos a eletricidade?' },
+  elecOk: { en: 'We do', pt: 'Descobrimos' }, elecOkSub: { en: 'Lights, phones, Jarvis', pt: 'Luz, telemóveis, Jarvis' },
+  elecNo: { en: 'Never', pt: 'Nunca' }, elecNoSub: { en: 'Candles and horses', pt: 'Velas e cavalos' },
+  darkCap: { en: 'No electricity: the nights stay dark', pt: 'Sem eletricidade: as noites ficam escuras' },
+  darkToday: { en: 'Today: no city lights anywhere', pt: 'Hoje: nenhuma cidade iluminada' },
+  placeholder: { en: 'Placeholder', pt: 'Provisório' },
+  tapGold: { en: 'Tap a gold country', pt: 'Toca num país a ouro' }, sample: { en: 'Sample pictures', pt: 'Fotos de exemplo' },
+  soon: { en: 'Coming soon', pt: 'Em breve' }, soonMsg: { en: 'Coming soon: no pictures for this one yet', pt: 'Em breve: ainda não temos imagens' },
+  y200: { en: '200 years ago', pt: 'Há 200 anos' } });
+const SVG = {
+  venus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 5"/><path d="M4 4l16 16"/>',
+  nea: '<circle cx="12" cy="8" r="4"/><path d="M8 7c1-2 7-2 8 0M5 21c0-4 3-7 7-7s7 3 7 7"/>',
+  elec: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/><path d="M4 4l16 16"/>',
+  fireOk: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 5"/>',
+  us: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1.5 2 1.5 3h5c0-1 .5-2 1.5-3A6 6 0 0 0 12 3z"/>' };
+// id, question, options [value, picture ('frame' = this moment's own frame, or an svg key), label, sub, grayed]
+// Grayed options have no pictures yet: they show "Coming soon" and the story goes on with the real one.
+const CHOICES = [
+  { id: 'asteroid', q: 'whatIf', opts: [['hit', 'ui/icon-hit.png', 'hits', 'hitsSub'], ['miss', 'ui/icon-miss.png', 'misses', 'missesSub']] },
+  { id: 'fire', q: 'fireIf', opts: [['real', 'fireOk', 'fireOk', 'fireOkSub'], ['nofire', 'fire', 'fireNo', 'fireNoSub', true]] },
+  { id: 'ice', q: 'iceIf', opts: [['thaw', 'ui/icon-thaw.png', 'ends', 'endsSub'], ['freeze', 'ui/icon-freeze.png', 'never', 'neverSub']] },
+  { id: 'elec', q: 'elecIf', time: 'y200', opts: [['real', 'bulb', 'elecOk', 'elecOkSub'], ['noelec', 'elec', 'elecNo', 'elecNoSub']] }];
+const ICON = { play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>' };
+const cv = $('cv'), cx = cv.getContext('2d');
+const S = { tl: null, fps: 20, pos: 0, playing: false, ans: {}, lang: store.get('lang', 'en'), haptics: store.get('haptics', true),
+  blob: new Map(), bmp: new Map(), loaded: 0, total: 0, bytes: 0, t0: performance.now(), tCommon: 0, decodeMs: [], gaps: [], stalls: 0, edits: store.get('edits', {}) };
+const WIN_BACK = 6, WIN_AHEAD = 24, BRAKE = 20, RESIST = 14;
+const tt = k => WORDS[k][S.lang];
+let NC = 0, NA = 0;   // frames in the shared part and in each asteroid story; NC - 1 and NC + NA - 1 = the two choices
+
+// ---------- haptics ----------
+// #1232: Android's WebView ignores navigator.vibrate, so inside the Jarvis apps the native JarvisApp.vibrate() buzzes;
+// in a browser (Chrome on the phone) navigator.vibrate does.
+const NATIVE = (() => { try { const p = window.Capacitor?.Plugins?.JarvisApp; return p && p.vibrate ? p : null; } catch (e) { return null; } })();
+function hap(p) {
+  if (!S.haptics) return;
+  try { if (NATIVE) NATIVE.vibrate(Array.isArray(p) ? { pattern: p } : { ms: p }); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+}
+const BRAKE_BUZZ = [50, 50, 50, 50, 160];
+
+// ---------- frames ----------
+// S.ans: id -> chosen value. pick[0] = the asteroid story (hit/miss), pick[1] = the Ice Age one (thaw/freeze).
+Object.defineProperty(S, 'pick', { get: () => [S.ans.asteroid || null, S.ans.ice || null] });
+let AT = {};                                                        // choice id -> its frame (set in boot)
+const pending = () => CHOICES.findIndex(c => !S.ans[c.id]);         // the next unanswered choice (-1 = none)
+const choiceAt = c => AT[CHOICES[c].id];
+const part = i => i < NC ? ['common', i] : i < NC + NA ? [S.pick[0] || 'hit', i - NC] : [S.pick[1] || 'thaw', i - NC - NA];
+const key = i => { const [p, j] = part(i); return p + '/' + j; };
+const last = () => pending() >= 0 ? choiceAt(pending()) : NC + NA + S.tl[S.pick[1]].length - 1;
+const srcAt = (p, src) => S.tl[p].findIndex(f => f.src === src);
+const meta = i => { const [p, j] = part(i); return S.tl[p][j]; };
+async function boot() {
+  S.tl = await (await fetch(FR + '/timeline.json?v=7')).json();
+  NC = S.tl.common.length; NA = S.tl.hit.length; S.fps = S.tl.fps; cv.width = S.tl.w; cv.height = S.tl.h;
+  S.total = ['common', 'hit', 'miss', 'thaw', 'freeze'].reduce((n, p) => n + S.tl[p].length, 0);
+  AT = { asteroid: NC - 1, fire: NC + srcAt('hit', 'r072'), ice: NC + NA - 1, elec: NC + NA + 4 };
+  story?.ready(); applyLang(); render(); if (VID) await loadVideo(); else { $('cap').textContent = 'This browser cannot play the video (needs WebCodecs: Chrome, Edge or Safari 16.4+).'; $('cap').classList.remove('hide'); }
+  requestAnimationFrame(tick); setInterval(hud, 500);
+}
+let queue = [];
+function loadQueue() {                                             // story order; the two options of a choice side by side
+  const z = (a, b) => S.tl[a].flatMap((_, j) => [a + '/' + j, b + '/' + j]);
+  queue = [...S.tl.common.map((_, j) => 'common/' + j), ...z('hit', 'miss'), ...z('thaw', 'freeze')].filter(k => !S.blob.has(k));
+  if (!loadQueue.running) { loadQueue.running = true; for (let w = 0; w < 6; w++) worker(); }
+}
+async function worker() {
+  while (queue.length) {
+    const k = queue.shift(); if (S.blob.has(k)) continue; S.blob.set(k, null);
+    const [p, j] = k.split('/');
+    try { const response = await fetch(`frames/${p}/${String(j).padStart(3, '0')}.jpg`);
+      if (!response.ok) throw Error(response.status);
+      const b = await response.blob(); S.blob.set(k, b); S.bytes += b.size; S.loaded++;
+      if (p === 'common' && !S.tCommon && [...Array(NC).keys()].every(i => S.blob.get('common/' + i))) S.tCommon = performance.now() - S.t0; }
+    catch (e) { S.blob.delete(k); if (story) story.missing(k); }
+  }
+}
+async function want(i) {
+  if (VID) { const [p, j] = part(i); return vReq(p, j); }
+  if (i < 0 || i > last()) return; const k = key(i);
+  if (S.bmp.has(k) || !S.blob.get(k)) return;
+  S.bmp.set(k, null); const t = performance.now();
+  try { S.bmp.set(k, await createImageBitmap(S.blob.get(k))); S.decodeMs.push(performance.now() - t); if (S.decodeMs.length > 60) S.decodeMs.shift(); }
+  catch (e) { S.bmp.delete(k); if (story) story.missing(k); }
+}
+async function warm(k) {
+  if (VID) { const [p, j] = k.split('/'); return vReq(p, +j); }
+  if (S.bmp.has(k) || !S.blob.get(k)) return; S.bmp.set(k, null);
+  try { S.bmp.set(k, await createImageBitmap(S.blob.get(k))); } catch (e) { S.bmp.delete(k); if (story) story.missing(k); }
+}
+// ---------- video mode: one H.264 stream per part, an IDR every gop frames; frames decoded around the finger ----------
+const V = { data: {}, dec: {}, keep: new Set(), hw: 'prefer-hardware', note: '' };
+async function fetchProg(u, total) {                               // the opening part, with the loading bar
+  const r = await fetch(u), rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; S.prog = Math.min(1, n / total); }
+  const b = new Uint8Array(n); let o = 0; for (const v of parts) { b.set(v, o); o += v.length; } return b;
+}
+async function loadVideo() {
+  const vp = S.tl.video.parts, c0 = vp.common.codec;
+  try { const r = await VideoDecoder.isConfigSupported({ codec: c0, codedWidth: S.tl.w, codedHeight: S.tl.h, hardwareAcceleration: 'prefer-hardware' });
+    if (!r.supported) V.hw = 'no-preference'; } catch (e) { V.hw = 'no-preference'; }
+  const get = async p => { const b = p === 'common' ? await fetchProg(`${FR}/vid/${p}.h264.mp4?v=1`, vp.common.bytes)
+      : new Uint8Array(await (await fetch(`${FR}/vid/${p}.h264.mp4?v=1`)).arrayBuffer());
+    V.data[p] = b; S.bytes += b.length; S.loaded += S.tl[p].length; if (p === 'common') S.tCommon = performance.now() - S.t0; };
+  await get('common'); Promise.all(['hit', 'miss', 'thaw', 'freeze'].map(get)).catch(e => V.note = 'load: ' + e.message);
+}
+function vDec(p) {
+  let st = V.dec[p]; if (st && st.d.state === 'configured') return st;
+  st = V.dec[p] = { fed: -1, pend: new Map(), d: null };
+  st.d = new VideoDecoder({
+    output: f => {                                                   // copy out at once: a hardware decoder stalls while we hold its frames
+      const j = f.timestamp, k = p + '/' + j, t0 = st.pend.get(j); st.pend.delete(j);
+      if (!V.keep.has(k) || S.bmp.get(k)) { f.close(); return; }
+      createImageBitmap(f).then(b => { f.close();
+        if (t0) { S.decodeMs.push(performance.now() - t0); if (S.decodeMs.length > 60) S.decodeMs.shift(); }
+        if (V.keep.has(k) && !S.bmp.get(k)) S.bmp.set(k, b); else b.close(); }, () => f.close());
+    },
+    error: e => { V.note = 'decoder: ' + e.message; st.fed = -1; st.pend.clear(); } });
+  st.d.configure({ codec: S.tl.video.parts[p].codec, codedWidth: S.tl.w, codedHeight: S.tl.h, hardwareAcceleration: V.hw, optimizeForLatency: true });
+  return st;
+}
+function vReq(p, j) {
+  const k = p + '/' + j; if (S.bmp.get(k) || !V.data[p] || !S.tl[p][j]) return;
+  const st = vDec(p), now = performance.now();
+  if (st.pend.has(j)) { if (now - st.pend.get(j) < 1500) return; st.pend.clear(); st.fed = -1; }   // lost: start again from a keyframe
+  if (st.d.decodeQueueSize > (+new URLSearchParams(location.search).get("q") || 12)) return;                            // asked again next frame
+  const G = S.tl.video.gop, fr = S.tl.video.parts[p].frames;
+  const from = st.fed >= 0 && j > st.fed && j - st.fed <= G ? st.fed + 1 : Math.floor(j / G) * G;   // forward: carry on; else from the keyframe
+  for (let x = from; x <= j; x++) { const [o, n, kf] = fr[x]; st.pend.set(x, now);
+    st.d.decode(new EncodedVideoChunk({ type: kf ? 'key' : 'delta', timestamp: x, data: V.data[p].subarray(o, o + n) })); }
+  st.fed = j;
+}
+function window_(c) {
+  const keep = new Set(); for (let i = c - WIN_BACK; i <= c + WIN_AHEAD; i++) if (i >= 0 && i <= last()) { keep.add(key(i)); want(i); }
+  const n = pending();
+  if (n >= 0 && choiceAt(n) - c < 60) for (const [v] of CHOICES[n].opts) if (S.tl[v]) for (let j = 0; j < 10; j++) { keep.add(v + '/' + j); warm(v + '/' + j); }
+  V.keep = keep;
+  for (const [k, b] of S.bmp) if (!keep.has(k)) { b?.close?.(); S.bmp.delete(k); }
+}
+const frame = () => Math.max(0, Math.min(last(), Math.round(S.pos)));
+
+// ---------- words ----------
+function words(i) {
+  const f = meta(i), L = S.lang;
+  const e = f.cap.en && S.edits['cap:' + f.cap.en], et = f.time.en && S.edits['time:' + f.time.en];
+  return { time: (et && et[L]) || f.time[L], cap: f.cap.en ? ((e && e[L]) || f.cap[L]) : null };
+}
+let shownChoice = '';
+function showChoice(c) {
+  const id = c + S.lang; if (shownChoice === id) return; shownChoice = id;
+  const C = CHOICES[c]; $('whatIf').textContent = tt(C.q);
+  const pic = img => SVG[img] ? `<svg class="ic" viewBox="0 0 24 24">${SVG[img]}</svg>` : `<img src="${img}" alt="">`;
+  $('choiceRow').innerHTML = C.opts.map(([v, img, b, sub, off]) => `<button class="dc${off ? ' off' : ''}" data-b="${v}" data-off="${off ? 1 : ''}">${pic(img)}<b>${tt(b)}</b><span>${tt(sub)}</span>${off ? `<i>${tt('soon')}</i>` : ''}</button>`).join('');
+  $('choiceRow').querySelectorAll('.dc').forEach(b => b.onpointerdown = () => {
+    if (b.dataset.off) { toast(tt('soonMsg')); hap([12, 40, 12]); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+    choose(b.dataset.b); });
+}
+function render() {
+  if (story && !S.tl) return;
+  const i = frame(), b = S.bmp.get(key(i));
+  if (b) cx.drawImage(b, 0, 0, cv.width, cv.height);
+  window_(i);
+  const w = story ? story.frame(meta(i), i) : words(i);
+  const c0 = pending(), tOver = c0 >= 0 && i === choiceAt(c0) && CHOICES[c0].time;
+  if (tOver) w.time = tt(CHOICES[c0].time);
+  const dark = S.ans.elec === 'noelec' && i > AT.elec;              // PLACEHOLDER until the night-side render exists
+  cv.classList.toggle('dark', dark); $('ph').hidden = !!story || !dark;
+  if (!story && dark) w.cap = tt(i >= last() - 20 ? 'darkToday' : 'darkCap');
+  $('time').textContent = w.time || ''; $('time').classList.toggle('hide', !w.time);
+  $('cap').textContent = w.cap || ''; $('cap').classList.toggle('hide', !w.cap);
+  $('seek').max = last(); $('seek').value = i;
+  const c = pending(), atChoice = c >= 0 && i === choiceAt(c);
+  if (atChoice) showChoice(c);
+  $('choice').classList.toggle('on', atChoice);
+  $('world').hidden = true;
+  if (i !== render.f) { feel(render.f, i, w.time); render.f = i; }
+}
+// haptics as the picture moves: a light tick every 3 frames, a firm one at each new time, a growing beat near a choice
+let lastTime = '';
+function feel(from, to, time) {
+  if (from === undefined) { lastTime = time; return; }
+  const c = pending(), d = c >= 0 ? choiceAt(c) - to : 1e9;
+  if (c >= 0 && to === choiceAt(c)) { hap(BRAKE_BUZZ); lastTime = time; return; }
+  if (time && time !== lastTime) { lastTime = time; hap(30); return; }
+  if (d < BRAKE) { if (to % Math.max(1, Math.round(d / 6)) === 0) hap(15); return; }
+  if (sy !== null && to % 3 === 0) hap(12);
+}
+let lastT = 0;
+// ---------- start: a short wait until the opening frames are here, so a swipe never meets a black screen ----------
+const READY_AHEAD = 24;                                            // inside the decode window (WIN_AHEAD)
+function readyCheck() {
+  if (S.ready) return;
+  const jpegN = [...Array(Math.min(NC, 60)).keys()].filter(i => S.blob.get('common/' + i)).length;
+  const p = VID ? (S.prog || 0) * 0.9 : jpegN / Math.min(NC, 60) * 0.9;
+  const got = NC && [...Array(READY_AHEAD).keys()].filter(i => S.bmp.get(key(i))).length;
+  $('loadBar').style.width = Math.round((p + 0.1 * (got || 0) / READY_AHEAD) * 100) + '%';
+  if (got >= READY_AHEAD - 4) { S.ready = true; $('load').classList.add('done'); hud(); }
+}
+function tick(t) {
+  readyCheck(); $('load').style.visibility = story?.covered() ? 'hidden' : '';
+  if (story?.covered()) { lastT = 0; requestAnimationFrame(tick); return; }
+  const dt = lastT ? Math.min(100, t - lastT) : 16; lastT = t;
+  S.gaps.push(dt); if (S.gaps.length > 120) S.gaps.shift();
+  if (S.playing) {
+    const lim = last(); let v = S.fps * (story ? story.rate(meta(frame())) : 1);
+    if (pending() >= 0) v *= Math.max(0.45, Math.min(1, (lim - S.pos) / BRAKE));   // a short brake into the choice, never a crawl
+    if (S.go) v *= Math.min(1, 0.55 + (t - S.go) / 1300);                        // and a quick ease out of it
+    let nx = Math.min(S.pos + dt / 1000 * v, lim); if (lim - nx < 0.5) nx = lim;
+    if (S.bmp.get(key(Math.round(nx)))) S.pos = nx; else S.stalls++;
+    if (!story && pending() < 0 && lim - S.pos < 80) prepGlobe();
+    if (S.pos >= lim) { S.pos = lim; setPlay(false); if (pending() < 0) { if (story) { render(); story.finish(); requestAnimationFrame(tick); return; } end(); } }
+  }
+  render(); requestAnimationFrame(tick);
+}
+function setPlay(on) {
+  if (on && pending() < 0 && S.pos >= last()) { S.pos = 0; if (!story) S.ans = {}; }
+  S.playing = on; $('play').ariaLabel = on ? 'Pause' : 'Play'; $('play').innerHTML = on ? ICON.pause : ICON.play;
+}
+function seekTo(i) {
+  if (!story) CHOICES.forEach(c => { if (S.ans[c.id] && i < AT[c.id] - 8) delete S.ans[c.id]; });   // going back before a question asks it again
+  S.pos = Math.max(0, Math.min(last(), i)); render();
+}
+function choose(v) {
+  const c = pending(); if (c < 0) return;
+  S.ans[CHOICES[c].id] = v; hap(25); story?.picked?.(S.ans);
+  if (S.tl[v]) queue = [...S.tl[v].map((_, j) => v + '/' + j), ...queue.filter(k => !k.startsWith(v + '/'))];   // the chosen story loads first
+  S.pos = choiceAt(c) + 0.51; S.go = performance.now(); shownChoice = ''; setPlay(true); buildSegs();
+}
+// the end: fade to "Our world in gold", then the portrait globe of this page (globe.mjs)
+let GL = null, GLkey = '', GLmaking = null;
+const globeKey = () => (S.pick[1] === 'freeze' ? 'ice' : 'day') + (S.ans.elec === 'noelec' ? '-dark' : '');
+function prepGlobe() {                                              // mounted hidden while the last frames play
+  const k = globeKey();
+  if (GLmaking && GLkey === k) return GLmaking;
+  if (GL) { GL.destroy(); GL = null; }
+  GLkey = k;
+  return GLmaking = (async () => {
+    
+    if (!A.places.length) return null;
+    const r = cv.getBoundingClientRect(), f = S.tl[S.pick[1] || 'thaw'].at(-1), c = S.tl.cam;
+    const { mountGlobe } = await import('./globe.mjs');
+    $('globe').hidden = false; $('globe').classList.add('prep');
+    GL = await mountGlobe($('globe'), { places: A.places, lang: () => S.lang, onCountry: (cc, ps) => openSheet(cc, ps),
+      texture: k.startsWith('ice') ? 'globe/earth_iceage.jpg' : 'globe/earth_day.jpg', dark: k.endsWith('-dark'),
+      start: { lat: c.lat, lon: c.lon, dist: c.dist, vfov: c.vfov, srcAspect: c.src_aspect, cx: f.cx ?? 0.5, rectH: r.height } });
+    return GL;
+  })().catch(e => { toast(story ? story.mapError() : 'Globe: ' + e.message); GLmaking = null; return null; });
+}
+async function end() {
+  setPlay(false);
+  const g = await prepGlobe();
+  if (!g) { openAlbums(); return; }
+  hap([20, 60, 20]);
+  headGlobe(); $('gHint').style.opacity = 0; $('gSheet').classList.remove('on');
+  $('globe').classList.remove('prep'); $('globe').classList.add('in');   // fades in over the last frame: the same view
+  await g.intro(); $('gHint').style.opacity = 1;
+}
+function headGlobe() {
+  $('gSample').hidden = !!story || A.real || IN_JARVIS;
+  const ccs = new Set(A.places.map(p => p.cc));
+  $('gCount').textContent = `${ccs.size} ${tt('countries')} · ${A.places.length} ${tt('places')}`;
+}
+async function openGlobe() {                                         // from the albums or the end button: no intro
+  const g = await prepGlobe(); if (!g) return false;
+  headGlobe(); $('globe').classList.remove('prep'); $('globe').classList.add('in'); g.resume(); g.home(); $('gHint').style.opacity = 1; return true;
+}
+function openSheet(cc, ps) {
+  $('gHint').style.opacity = 0; hap(20);
+  if (!openSheet.done) { const w = pickedWorld(); A.mode = hasMode(w) ? w : 'real'; }
+  openSheet.done = true;
+  $('gsTitle').textContent = ccName(cc);
+  $('gsModes').innerHTML = WORLDS.filter(hasMode).map(m => `<button data-m="${m}" class="${m === A.mode ? 'on' : ''}">${tt(m)}</button>`).join('');
+  $('gsModes').querySelectorAll('button').forEach(b => b.onclick = () => { A.mode = b.dataset.m; openSheet(cc, ps); });
+  $('gsList').innerHTML = ps.map(p => { const alt = A.mode !== 'real' && A.variants[norm(p.label)]?.[A.mode]?.length;
+    return `<button class="al-card" data-id="${esc(p.id)}"><img loading="lazy" alt="" src="${photosOf(p, A.mode)[0]}"><span>${esc(p.label)}</span>${alt ? '<i>' + tt(A.mode) + '</i>' : ''}</button>`; }).join('');
+  $('gsList').querySelectorAll('.al-card').forEach(b => b.onclick = () => openGallery(A.places.find(p => p.id === b.dataset.id)));
+  $('gSheet').classList.add('on');
+}
+function applyLang() {
+  $('lang').textContent = S.lang.toUpperCase(); shownChoice = '';
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = tt(e.dataset.t));
+  $('world').innerHTML = `${ICON.globe} ${tt('ourWorld')}`; buildSegs();
+}
+function hud() {
+  if ($('hud').hidden) return;
+  const g = S.gaps.slice(-60), avg = g.reduce((a, b) => a + b, 0) / (g.length || 1), worst = Math.max(0, ...g);
+  const dec = S.decodeMs.length ? (S.decodeMs.reduce((a, b) => a + b, 0) / S.decodeMs.length).toFixed(1) : '-';
+  const live = [...S.bmp.values()].filter(Boolean).length, mb = live * S.tl.w * S.tl.h * 4 / 1048576;
+  const heap = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : 'n/a';
+  $('hud').textContent = [`frame  ${frame()}/${last()} ${meta(frame()).src}  story ${S.pick.map(x => x || '-').join(' / ')}`,
+    `screen ${Math.round(1000 / avg)} fps  worst ${worst.toFixed(0)} ms  stalls ${S.stalls}`,
+    `loaded ${S.loaded}/${S.total}  ${(S.bytes / 1048576).toFixed(1)} MB  start part ${S.tCommon ? (S.tCommon / 1000).toFixed(1) + ' s' : '...'}`,
+    `decode ${dec} ms/frame  window ${live} = ${mb.toFixed(0)} MB`,
+    `heap   ${heap}  dpr ${devicePixelRatio}  ${innerWidth}x${innerHeight}  haptics ${NATIVE ? 'app' : 'vibrate' in navigator ? 'browser' : 'none'}`].join('\n');
+}
+// ---------- captions panel: one row per run of the same time + caption, per part ----------
+const PARTS = [['common', 'Big Bang to the asteroid'], ['hit', 'Hits'], ['miss', 'Misses'], ['thaw', 'Ice Age ends'], ['freeze', 'Ice Age never ends']];
+function buildSegs() {
+  if (!S.tl) return;
+  const seen = new Set(), html = [];
+  for (const [p, title] of PARTS) {
+    html.push(`<h4>${title}</h4>`); let cur = null; const segs = [];
+    S.tl[p].forEach((f, j) => { const k = (f.time.en || '') + '|' + (f.cap.en || ''); if (!cur || cur.k !== k) segs.push(cur = { k, a: j, b: j, f }); else cur.b = j; });
+    for (const s of segs) {
+      const fields = [], cap = s.f.cap.en, tm = s.f.time.en;
+      if (tm && /years|Today/.test(tm) && !seen.has('time:' + tm)) { seen.add('time:' + tm); fields.push(['time:' + tm, s.f.time]); }
+      if (cap && !seen.has('cap:' + cap)) { seen.add('cap:' + cap); fields.push(['cap:' + cap, s.f.cap]); }
+      html.push(`<div class="seg"><div class="r"><button data-p="${p}" data-a="${s.a}">${s.a}-${s.b}</button><span>${((s.b - s.a + 1) / S.fps).toFixed(1)}s · ${esc(tm || '(no time)')} · ${esc(cap || '(no caption)')}</span></div>${
+        fields.map(([k, v]) => `<input data-k="${esc(k)}" value="${esc((S.edits[k] || {})[S.lang] || v[S.lang])}" class="${S.edits[k] ? 'changed' : ''}">`).join('')}</div>`);
+    }
+  }
+  $('segs').innerHTML = html.join('');
+  $('segs').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { setPlay(false); const p = b.dataset.p, a = +b.dataset.a;
+    const pos = p === 'common' ? a : p === 'hit' || p === 'miss' ? NC + a : NC + NA + a;
+    const keep = { asteroid: p === 'hit' || p === 'miss' ? p : S.ans.asteroid || 'hit', ice: p === 'thaw' || p === 'freeze' ? p : 'thaw' };
+    S.ans = {}; CHOICES.forEach(c => { if (AT[c.id] < pos) S.ans[c.id] = keep[c.id] || c.opts[0][0]; });
+    S.pos = pos; shownChoice = ''; render(); });
+  $('segs').querySelectorAll('input').forEach(inp => inp.onchange = () => { const k = inp.dataset.k;
+    S.edits[k] = { ...(S.edits[k] || {}), [S.lang]: inp.value.trim() }; store.set('edits', S.edits); inp.classList.add('changed'); render(); });
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t.h); t.h = setTimeout(() => t.style.display = 'none', 2200); }
+
+// ---------- albums ----------
+const A = { places: [], variants: {}, mode: 'real' };
+const norm = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const ccName = c => { try { return new Intl.DisplayNames([S.lang], { type: 'region' }).of(c.toUpperCase()); } catch (e) { return c.toUpperCase(); } };
+const WORLDS = ['real', 'raptor', 'nofire', 'neanderthal', 'noelec'];   // one per What-if choice (#1233)
+// the world you ended in: the first choice that left our timeline
+const pickedWorld = () => S.ans.asteroid === 'miss' ? 'raptor' : S.ans.fire === 'nofire' ? 'nofire'
+  : S.pick[1] === 'freeze' ? 'neanderthal' : S.ans.elec === 'noelec' ? 'noelec' : 'real';
+const photosOf = (p, m) => { if (story) return p.photos; const v = m !== 'real' && A.variants[norm(p.label)]?.[m]; return v && v.length ? v : p.photos.map(SRC.photo); };
+const hasMode = m => m === 'real' || A.places.some(p => A.variants[norm(p.label)]?.[m]?.length);
+function openAlbums() {
+  if (!A.places.length) { toast('No albums here'); return; }
+  if (!openAlbums.done && !openSheet.done) { const w = pickedWorld(); A.mode = hasMode(w) ? w : 'real'; }   // your world first
+  openAlbums.done = true;
+  $('alModes').innerHTML = WORLDS.filter(hasMode).map(m => `<button data-m="${m}" class="${m === A.mode ? 'on' : ''}">${tt(m)}</button>`).join('');
+  $('alModes').querySelectorAll('button').forEach(b => b.onclick = () => { A.mode = b.dataset.m; openAlbums(); });
+  const by = {}; A.places.forEach(p => (by[p.cc] ||= []).push(p));
+  $('alCount').textContent = `${Object.keys(by).length} ${tt('countries')} · ${A.places.length} ${tt('places')}`;
+  $('alList').innerHTML = Object.entries(by).map(([cc, ps]) => `<div class="al-cc">${esc(ccName(cc))}</div><div class="al-grid">${
+    ps.map(p => { const alt = A.mode !== 'real' && A.variants[norm(p.label)]?.[A.mode]?.length;
+      return `<button class="al-card" data-id="${esc(p.id)}"><img loading="lazy" alt="" src="${photosOf(p, A.mode)[0]}"><span>${esc(p.label)}</span>${alt ? '<i>' + tt(A.mode) + '</i>' : ''}</button>`; }).join('')}</div>`).join('');
+  $('alList').querySelectorAll('.al-card').forEach(b => b.onclick = () => openGallery(A.places.find(p => p.id === b.dataset.id)));
+  $('albums').hidden = false;
+}
+const G = { i: 0, n: 0 };
+function openGallery(p) {
+  const urls = photosOf(p, A.mode); G.i = 0; G.n = urls.length;
+  $('galImgs').innerHTML = urls.map((u, k) => `<img alt="" src="${u}" class="${k ? '' : 'on'}">`).join('');
+  $('galDots').innerHTML = urls.length > 1 ? urls.map((_, k) => `<b class="${k ? '' : 'on'}"></b>`).join('') : '';
+  $('galLbl').textContent = p.label; $('gal').hidden = false;
+}
+function galStep(d) { if (G.n < 2) return; G.i = (G.i + d + G.n) % G.n;
+  $('galImgs').querySelectorAll('img').forEach((im, k) => im.classList.toggle('on', k === G.i));
+  $('galDots').querySelectorAll('b').forEach((b, k) => b.classList.toggle('on', k === G.i)); }
+
+// ---------- controls ----------
+// ---------- controls ----------
+$('play').innerHTML = ICON.play;
+$('play').onclick = () => { const c = pending(); if (c >= 0 && frame() === choiceAt(c)) { toast(tt(CHOICES[c].q)); hap(BRAKE_BUZZ); return; } setPlay(!S.playing); };
+$('seek').oninput = e => { setPlay(false); seekTo(+e.target.value); };
+$('lang').onclick = () => { S.lang = S.lang === 'en' ? 'pt' : 'en'; store.set('lang', S.lang); applyLang(); render(); if (!$('albums').hidden) openAlbums(); GL && GL.relabel(); };
+$('perf').onclick = () => { $('perf').classList.toggle('on'); $('hud').hidden = !$('perf').classList.contains('on'); hud(); };
+$('hapt').classList.toggle('on', S.haptics);
+$('hapt').onclick = () => { S.haptics = !S.haptics; store.set('haptics', S.haptics); $('hapt').classList.toggle('on', S.haptics); hap(25); };
+$('caps').onclick = () => $('panel').classList.toggle('on');
+$('close').onclick = () => $('panel').classList.remove('on');
+$('exp').onclick = async () => { const j = JSON.stringify(S.edits, null, 1); try { await navigator.clipboard.writeText(j); toast('Edits copied'); } catch (e) { prompt('Copy:', j); } };
+$('rst').onclick = () => { if (confirm('Clear your caption edits on this phone?')) { S.edits = {}; store.set('edits', {}); buildSegs(); } };
+$('world').onclick = () => end();
+$('gBack').onclick = () => { $('globe').classList.remove('in'); $('globe').classList.add('prep'); GL && GL.pause(); $('gSheet').classList.remove('on'); if (story) story.finish(); else seekTo(last() - 30); };
+$('gHome').onclick = () => { $('gSheet').classList.remove('on'); GL && GL.home(); };
+$('gAlbums').onclick = () => openAlbums();
+$('gsClose').onclick = () => $('gSheet').classList.remove('on');
+$('alBack').onclick = () => { $('albums').hidden = true; seekTo(last() - 30); };
+$('alGlobe').hidden = false; $('alGlobe').onclick = e => { e.preventDefault(); $('albums').hidden = true; openGlobe(); };
+addEventListener('pageshow', e => { if (e.persisted) $('fade').classList.remove('on'); });   // back from the globe
+let gx = null;
+$('gal').addEventListener('pointerdown', e => gx = e.clientX);
+$('gal').addEventListener('pointerup', e => { if (gx === null) return; const dx = e.clientX - gx; gx = null; if (Math.abs(dx) > 40) galStep(dx < 0 ? 1 : -1); else galStep(1); });
+$('galClose').addEventListener('pointerdown', e => e.stopPropagation());
+$('galClose').addEventListener('click', e => { e.stopPropagation(); $('gal').hidden = true; gx = null; });
+// vertical swipe scrubs like the game (up = forward); before a choice the drag gets heavier and stops on the question
+var sy = null, sp = 0;
+// a tap pauses or plays; a swipe scrubs and the story carries on from where you let go
+var wasPlaying = false, moved = false;
+$('stage').addEventListener('pointerdown', e => { if (!S.ready) return; sy = e.clientY; sp = S.pos; wasPlaying = S.playing; moved = false; setPlay(false); });
+addEventListener('pointermove', e => {
+  if (sy === null) return;
+  if (Math.abs(sy - e.clientY) > 8) moved = true; if (!moved) return;
+  let t = sp + (sy - e.clientY) / 6; const c = pending();
+  if (c >= 0) { const L = choiceAt(c), z = L - RESIST; if (t > z) t = Math.min(L, z + (t - z) * 0.6); }   // a little heavier, still reaches it
+  seekTo(t);
+});
+addEventListener('pointerup', () => {
+  if (sy === null) return; sy = null;
+  const c = pending(), near = c >= 0 && choiceAt(c) - S.pos < RESIST * 1.5;
+  if (!moved) { if (!(c >= 0 && frame() === choiceAt(c))) setPlay(!wasPlaying); return; }
+  if (story && frame()===last()) { story.finish(); return; }
+  if (wasPlaying || near) setPlay(true);                              // close to a question: glide into it
+});
+const story = createStory();
+boot().catch(e => { if (story) return story.failed(); $('cap').textContent = 'Could not load: ' + e.message; $('cap').classList.remove('hide'); });
+</script></body></html>
