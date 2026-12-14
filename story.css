@@ -55,7 +55,7 @@
 #letter .reveal {animation:arrive .85s ease-out}
 @keyframes arrive {from {opacity:0;transform:translateY(12px)}}
 .gift #stage {overflow:hidden;background:black}
-.gift #cv {max-width:none;max-height:none;height:max(100%,min(177.78vw,115dvh));transform-origin:46% 45%}
+.gift #cv {max-width:none;max-height:none;height:max(100%,min(223.15vw,115dvh));transform-origin:46% 45%}
 .gift #stage::after {content:'';position:absolute;inset:0;background:linear-gradient(#0009,transparent 19%,transparent 55%,#000b 82%,#000);pointer-events:none}
 .gift #time {top:calc(env(safe-area-inset-top) + 26px);padding:4px 0;background:none;max-width:64vw;white-space:normal;text-align:center;text-shadow:0 1px 5px #000}
 .gift #cap {background:none;bottom:calc(env(safe-area-inset-bottom) + 14%);width:min(88%,440px);padding:0;font:400 clamp(25px,3.8dvh,36px)/1.16 var(--serif);text-shadow:0 2px 12px #000;text-wrap:balance}
