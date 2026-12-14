@@ -150,7 +150,7 @@ function createStory() {
     $('exit').ariaLabel = t('Back to dedication','Voltar à dedicatória');
     $('seek').ariaLabel = t('Story progress','Progresso da história');
     document.documentElement.lang=S.lang;
-    lastT = 0; seekTo(start); setPlay(true); $('play').focus({preventScroll:true});
+    lastT = 0; seekTo(start); setPlay(false); $('play').focus({preventScroll:true});
   }
   $('exit').onclick = cover;
   $('seek').onchange = () => { if (frame() === last()) finish(); };

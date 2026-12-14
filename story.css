@@ -1,6 +1,6 @@
 /* A portrait keepsake. The Lab deck retains its existing layout. */
 .gift {--ink:#09101c;--paper:#fff8ed;--gold:#ffda99;--muted:#b7bfd2;--serif:Georgia,'Times New Roman',serif;color:var(--paper);background:#040710}
-.gift [hidden],.gift #bar :is(#hapt,#perf,#caps),.gift #gAlbums,.gift #gsModes {display:none!important}
+.gift [hidden],.gift #bar :is(#hapt,#caps),.gift #gAlbums,.gift #gsModes {display:none!important}
 .gift button {font:600 15px/1.2 -apple-system,system-ui,sans-serif;cursor:pointer}
 .gift button:active {transform:scale(.97)}
 .gift button:disabled {opacity:.5;cursor:default}

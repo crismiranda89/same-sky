@@ -71,7 +71,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 #load.done{opacity:0;pointer-events:none}#load b{font-size:15px;color:#9aa1b4;font-weight:500;letter-spacing:.3px}
 #load .lb{width:180px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#load .lb i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s}
 </style>
-<link rel="stylesheet" href="story.css?v=4">
+<link rel="stylesheet" href="story.css?v=5">
 </head><body>
 <div id="load"><div class="lb"><i id="loadBar"></i></div><b id="loadTxt">Loading the universe</b></div>
 <div id="stage"><canvas id="cv"></canvas></div>
@@ -111,7 +111,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 <section id="gal" hidden><div id="galImgs"></div><div id="galLbl"></div><div id="galDots"></div>
   <button id="galClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></section>
 <div id="toast" role="status"></div>
-<script src="story.js?v=3.1"></script>
+<script src="story.js?v=3.2"></script>
 <script>
 'use strict';
 // Space Mobile v0.5: Big Bang -> "What if the asteroid..." Hits / Misses -> 20,000 years ago -> "What if the Ice Age..."
@@ -373,7 +373,7 @@ function choose(v) {
   const c = pending(); if (c < 0) return;
   S.ans[CHOICES[c].id] = v; hap(25); story?.picked?.(S.ans);
   if (S.tl[v]) queue = [...S.tl[v].map((_, j) => v + '/' + j), ...queue.filter(k => !k.startsWith(v + '/'))];   // the chosen story loads first
-  S.pos = choiceAt(c) + 0.51; S.go = performance.now(); shownChoice = ''; setPlay(true); buildSegs();
+  S.pos = choiceAt(c) + 0.51; S.go = performance.now(); shownChoice = ''; setPlay(false); buildSegs(); render();
 }
 // the end: fade to "Our world in gold", then the portrait globe of this page (globe.mjs)
 let GL = null, GLkey = '', GLmaking = null;
