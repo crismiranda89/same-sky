@@ -535,7 +535,8 @@ $('galClose').addEventListener('click', e => { e.stopPropagation(); $('gal').hid
 var sy = null, sp = 0;
 // a tap pauses or plays; a swipe scrubs and the story carries on from where you let go
 var wasPlaying = false, moved = false;
-$('stage').addEventListener('pointerdown', e => { if (!S.ready) return; sy = e.clientY; sp = S.pos; wasPlaying = S.playing; moved = false; setPlay(false); });
+const atChoice = () => { const c = pending(); return c >= 0 && Math.round(S.pos) >= choiceAt(c); };
+$('stage').addEventListener('pointerdown', e => { if (!S.ready || atChoice()) return; sy = e.clientY; sp = S.pos; wasPlaying = S.playing; moved = false; setPlay(false); });
 addEventListener('pointermove', e => {
   if (sy === null) return;
   if (Math.abs(sy - e.clientY) > 8) moved = true; if (!moved) return;
@@ -547,7 +548,7 @@ addEventListener('pointerup', () => {
   if (sy === null) return; sy = null;
   const c = pending(), near = c >= 0 && choiceAt(c) - S.pos < RESIST * 1.5;
   if (!moved) { if (!(c >= 0 && frame() === choiceAt(c))) setPlay(!wasPlaying); return; }
-  if (story && frame()===last()) { story.finish(); return; }
+  if (story && pending() < 0 && frame()===last()) { story.finish(); return; }   // the world only after the last question
   if (wasPlaying || near) setPlay(true);                              // close to a question: glide into it
 });
 const story = createStory();
