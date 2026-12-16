@@ -200,7 +200,7 @@ const last = () => pending() >= 0 ? choiceAt(pending()) : NC + NA + S.tl[S.pick[
 const srcAt = (p, src) => S.tl[p].findIndex(f => f.src === src);
 const meta = i => { const [p, j] = part(i); return S.tl[p][j]; };
 async function boot() {
-  S.tl = await (await fetch(FR + '/timeline.json?v=12')).json();
+  S.tl = await (await fetch(FR + '/timeline.json?v=13')).json();
   NC = S.tl.common.length; NA = S.tl.hit.length; S.fps = S.tl.fps; cv.width = S.tl.w; cv.height = S.tl.h;
   S.total = ['common', 'hit', 'miss', 'thaw', 'freeze'].reduce((n, p) => n + S.tl[p].length, 0);
   AT = { asteroid: NC - 1, fire: NC + srcAt('hit', 'r072'), ice: NC + NA - 1, elec: NC + NA + 4 };
@@ -248,8 +248,8 @@ async function loadVideo() {
   const vp = S.tl.video.parts, c0 = vp.common.codec;
   try { const r = await VideoDecoder.isConfigSupported({ codec: c0, codedWidth: S.tl.w, codedHeight: S.tl.h, hardwareAcceleration: 'prefer-hardware' });
     if (!r.supported) V.hw = 'no-preference'; } catch (e) { V.hw = 'no-preference'; }
-  const get = async p => { const b = p === 'common' ? await fetchProg(`${FR}/vid/${p}.h264.mp4?v=6`, vp.common.bytes)
-      : new Uint8Array(await (await fetch(`${FR}/vid/${p}.h264.mp4?v=6`)).arrayBuffer());
+  const get = async p => { const b = p === 'common' ? await fetchProg(`${FR}/vid/${p}.h264.mp4?v=7`, vp.common.bytes)
+      : new Uint8Array(await (await fetch(`${FR}/vid/${p}.h264.mp4?v=7`)).arrayBuffer());
     V.data[p] = b; S.bytes += b.length; S.loaded += S.tl[p].length; if (p === 'common') S.tCommon = performance.now() - S.t0; };
   await get('common'); Promise.all(['hit', 'miss', 'thaw', 'freeze'].map(get)).catch(e => V.note = 'load: ' + e.message);
 }
