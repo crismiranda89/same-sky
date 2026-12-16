@@ -152,7 +152,7 @@ Object.assign(WORDS, {
   darkToday: { en: 'Today: no city lights anywhere', pt: 'Hoje: nenhuma cidade iluminada' },
   placeholder: { en: 'Placeholder', pt: 'Provisório' },
   tapGold: { en: 'Tap a gold country', pt: 'Toca num país a ouro' }, sample: { en: 'Sample pictures', pt: 'Fotos de exemplo' },
-  soon: { en: 'Coming soon', pt: 'Em breve' }, soonMsg: { en: 'Coming soon: no pictures for this one yet', pt: 'Em breve: ainda não temos imagens' },
+  soon: { en: 'Coming soon', pt: 'Em breve' }, loadingPart: { en: 'Loading this story…', pt: 'A carregar esta história…' }, loadFail: { en: 'No connection: tap play to try again', pt: 'Sem ligação: toca em play para tentar de novo' }, soonMsg: { en: 'Coming soon: no pictures for this one yet', pt: 'Em breve: ainda não temos imagens' },
   y200: { en: '200 years ago', pt: 'Há 200 anos' } });
 const SVG = {
   venus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
@@ -200,7 +200,7 @@ const last = () => pending() >= 0 ? choiceAt(pending()) : NC + NA + S.tl[S.pick[
 const srcAt = (p, src) => S.tl[p].findIndex(f => f.src === src);
 const meta = i => { const [p, j] = part(i); return S.tl[p][j]; };
 async function boot() {
-  S.tl = await (await fetch(FR + '/timeline.json?v=13')).json();
+  S.tl = await (await fetch(FR + '/timeline.json?v=14')).json();
   NC = S.tl.common.length; NA = S.tl.hit.length; S.fps = S.tl.fps; cv.width = S.tl.w; cv.height = S.tl.h;
   S.total = ['common', 'hit', 'miss', 'thaw', 'freeze'].reduce((n, p) => n + S.tl[p].length, 0);
   AT = { asteroid: NC - 1, fire: NC + srcAt('hit', 'r072'), ice: NC + NA - 1, elec: NC + NA + 4 };
@@ -238,7 +238,7 @@ async function warm(k) {
   try { S.bmp.set(k, await createImageBitmap(S.blob.get(k))); } catch (e) { S.bmp.delete(k); if (story) story.missing(k); }
 }
 // ---------- video mode: one H.264 stream per part, an IDR every gop frames; frames decoded around the finger ----------
-const V = { data: {}, dec: {}, keep: new Set(), hw: 'prefer-hardware', note: '' };
+const V = { data: {}, dec: {}, keep: new Set(), hw: 'prefer-hardware', note: '', loading: {}, failed: {}, retry: null, told: 0 };
 async function fetchProg(u, total) {                               // the opening part, with the loading bar
   const r = await fetch(u), rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; S.prog = Math.min(1, n / total); }
@@ -248,10 +248,18 @@ async function loadVideo() {
   const vp = S.tl.video.parts, c0 = vp.common.codec;
   try { const r = await VideoDecoder.isConfigSupported({ codec: c0, codedWidth: S.tl.w, codedHeight: S.tl.h, hardwareAcceleration: 'prefer-hardware' });
     if (!r.supported) V.hw = 'no-preference'; } catch (e) { V.hw = 'no-preference'; }
-  const get = async p => { const b = p === 'common' ? await fetchProg(`${FR}/vid/${p}.h264.mp4?v=7`, vp.common.bytes)
-      : new Uint8Array(await (await fetch(`${FR}/vid/${p}.h264.mp4?v=7`)).arrayBuffer());
-    V.data[p] = b; S.bytes += b.length; S.loaded += S.tl[p].length; if (p === 'common') S.tCommon = performance.now() - S.t0; };
-  await get('common'); Promise.all(['hit', 'miss', 'thaw', 'freeze'].map(get)).catch(e => V.note = 'load: ' + e.message);
+  // owner 2026-12-16: on 4G a branch could fail to arrive and the story waited forever. Each part is retried, the two
+  // asteroid stories come first, and a part that still fails is fetched again when the player needs it (V.retry)
+  const fetchPart = async p => { for (let a = 0; ; a++) { try { const r = await fetch(`${FR}/vid/${p}.h264.mp4?v=8`);
+      if (!r.ok) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
+    catch (e) { if (a >= 3) throw e; await new Promise(z => setTimeout(z, 1500 * (a + 1))); } } };
+  const get = async p => { if (V.data[p] || V.loading[p]) return; V.loading[p] = true;
+    try { const b = p === 'common' ? await fetchProg(`${FR}/vid/${p}.h264.mp4?v=8`, vp.common.bytes) : await fetchPart(p);
+      V.data[p] = b; V.failed[p] = false; S.bytes += b.length; S.loaded += S.tl[p].length; if (p === 'common') S.tCommon = performance.now() - S.t0; }
+    catch (e) { V.failed[p] = true; V.note = 'load ' + p + ': ' + e.message; } finally { V.loading[p] = false; } };
+  V.retry = get;
+  await get('common');
+  await Promise.all(['hit', 'miss'].map(get)); await Promise.all(['thaw', 'freeze'].map(get));
 }
 function vDec(p) {
   let st = V.dec[p]; if (st && st.d.state === 'configured') return st;
@@ -356,7 +364,10 @@ function tick(t) {
     if (pending() >= 0) v *= Math.max(0.45, Math.min(1, (lim - S.pos) / BRAKE));   // a short brake into the choice, never a crawl
     if (S.go) v *= Math.min(1, 0.55 + (t - S.go) / 1300);                        // and a quick ease out of it
     let nx = Math.min(S.pos + dt / 1000 * v, lim); if (lim - nx < 0.5) nx = lim;
-    if (S.bmp.get(key(Math.round(nx)))) S.pos = nx; else S.stalls++;
+    if (S.bmp.get(key(Math.round(nx)))) S.pos = nx; else { S.stalls++;
+      const [pp] = part(Math.round(nx));                              // waiting on a story that hasn't arrived: say so
+      if (VID && !V.data[pp] && t - V.told > 2400) { V.told = t; toast(tt(V.failed[pp] ? 'loadFail' : 'loadingPart'));
+        if (V.failed[pp]) { setPlay(false); V.retry?.(pp); } } }
     if (!story && pending() < 0 && lim - S.pos < 80) prepGlobe();
     if (S.pos >= lim) { S.pos = lim; setPlay(false); if (pending() < 0) { if (story) { render(); story.finish(); requestAnimationFrame(tick); return; } end(); } }
   }
@@ -509,7 +520,8 @@ function galStep(d) { if (G.n < 2) return; G.i = (G.i + d + G.n) % G.n;
 // ---------- controls ----------
 // ---------- controls ----------
 $('play').innerHTML = ICON.play;
-$('play').onclick = () => { const c = pending(); if (c >= 0 && frame() === choiceAt(c)) { toast(tt(CHOICES[c].q)); hap(BRAKE_BUZZ); return; } setPlay(!S.playing); };
+$('play').onclick = () => { const [pp] = part(frame() + 1); if (VID && V.failed[pp] && !V.loading[pp]) V.retry?.(pp);
+  const c = pending(); if (c >= 0 && frame() === choiceAt(c)) { toast(tt(CHOICES[c].q)); hap(BRAKE_BUZZ); return; } setPlay(!S.playing); };
 $('seek').oninput = e => { setPlay(false); seekTo(+e.target.value); };
 $('lang').onclick = () => { S.lang = S.lang === 'en' ? 'pt' : 'en'; store.set('lang', S.lang); applyLang(); render(); if (!$('albums').hidden) openAlbums(); GL && GL.relabel(); };
 $('perf').onclick = () => { $('perf').classList.toggle('on'); $('hud').hidden = !$('perf').classList.contains('on'); hud(); };
