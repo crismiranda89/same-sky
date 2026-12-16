@@ -198,7 +198,7 @@ function createStory() {
       const cc=gift.countries?.[i] || gift.country;
       return cc && /^[A-Z]{2}$/.test(cc) ? [{cc:cc.toLowerCase(),id:String(i)}] : [];
     });
-    job.ready=import('./globe.mjs?v=3').then(({mountGlobe})=>{
+    job.ready=import('./globe.mjs?v=4').then(({mountGlobe})=>{
       if(!job.disposed) return mountGlobe(host,{places,lang:()=>S.lang,compact:true,onCountry:cc=>job.pick?.(cc)});
     }).then(g=>{
       if(job.disposed) {g?.destroy(); return null;}
@@ -360,7 +360,7 @@ function createStory() {
     const refreshMap=()=>{
       const mode=alternate || (!variants() && route!=='real') ? path : 'real';
       activeGlobe?.world(mode);
-      job.host.style.setProperty('--earth','url("'+asset(mode==='neanderthal'?'globe/earth_iceage.jpg':'globe/earth_day.jpg')+'")');
+      job.host.style.setProperty('--earth','url("'+asset(mode==='neanderthal'?'globe/earth_iceage_deep.jpg':'globe/earth_day.jpg')+'")');
     };
     function updatePhotos() {
       const pairs=variants();

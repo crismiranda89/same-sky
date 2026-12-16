@@ -43,7 +43,7 @@ export async function mountGlobe(host, { places, onCountry, lang, start, texture
   const loadTexture = texture => new THREE.TextureLoader().loadAsync(texture);
   // Have both surfaces ready before the movie releases its final frame.
   const [tex, frozen] = await Promise.all([loadTexture(texture),
-    compact ? loadTexture('globe/earth_iceage.jpg').catch(()=>null) : null]);
+    compact ? loadTexture('globe/earth_iceage_deep.jpg').catch(()=>null) : null]);
   if(frozen) { frozen.colorSpace=THREE.SRGBColorSpace; frozen.anisotropy=8; }
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   if(frozen) renderer.initTexture?.(frozen);
@@ -55,7 +55,7 @@ export async function mountGlobe(host, { places, onCountry, lang, start, texture
     earth.material.color.setScalar(path==='noelec' ? .32 : path==='nofire' ? .55 : 1);
     earth.material.map = path==='neanderthal' && ice ? ice : tex;
     if(path==='neanderthal' && !ice && !winter) {
-      winter=loadTexture('globe/earth_iceage.jpg').then(t=>{
+      winter=loadTexture('globe/earth_iceage_deep.jpg').then(t=>{
         if(!alive) return t.dispose();
         ice=t; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
         if(selected==='neanderthal') earth.material.map=t;
